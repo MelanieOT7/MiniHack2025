@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Fun Compliments & Motivation</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+    <h1>Fun Compliments & Motivation</h1>
+    <form id="lookup-form">
+        <input type="text" name="name" placeholder="Enter your name" required>
+        <div class="category">
+            <label><input type="radio" name="category" value="compliment" checked> Compliment</label>
+            <label><input type="radio" name="category" value="motivation"> Motivation</label>
+        </div>
+        <button type="submit">Generate</button>
+    </form>
+
+    <div class="result" id="message"></div>
+
+    <button class="toggle-btn" onclick="toggleHistory()">Show/Hide History</button>
+    <div class="history-container" id="history-container">
+        <h3 id="history-title"></h3>
+        <div id="history-list"></div>
+    </div>
+</div>
+
+<script>
+const form = document.getElementById("lookup-form");
+const messageDiv = document.getElementById("message");
+const historyContainer = document.getElementById("history-container");
+const historyList = document.getElementById("history-list");
+const historyTitle = document.getElementById("history-title");
+
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const formData = new FormData(form);
+    const response = await fetch("/generate", {
+        method: "POST",
+        body: formData
+    });
+    const data = await response.json();
+
+    if (data.error) {
+        messageDiv.textContent = data.error;
+        messageDiv.style.color = "red";
+        messageDiv.classList.add("pop");
+        setTimeout(() => messageDiv.classList.remove("pop"), 500);
+    } else {
+        const latest = data.history.slice(-1)[0];
+        messageDiv.textContent = latest.message;
+        messageDiv.style.color = latest.category === "compliment" ? "#ff6f61" : "#00d2ff";
+        messageDiv.classList.add("pop");
+        setTimeout(() => messageDiv.classList.remove("pop"), 500);
+
+        updateHistory(data.history);
+    }
+});
+
+function toggleHistory() {
+    if (historyContainer.style.display === "none" || historyContainer.style.display === "") {
+        historyContainer.style.display = "block";
+    } else {
+        historyContainer.style.display = "none";
+    }
+}
+
+function updateHistory(history) {
+    if (history.length === 0) return;
+    const latestName = history.slice(-1)[0].name || "User";
+    historyTitle.textContent = `${latestName}'s History`;
+    historyList.innerHTML = "";
+    history.forEach(item => {
+        const div = document.createElement("div");
+        div.textContent = item.message;
+        div.className = "history-message " + (item.category === "compliment" ? "compliment" : "motivation");
+        div.classList.add("pop");
+        setTimeout(() => div.classList.remove("pop"), 500);
+        historyList.appendChild(div);
+    });
+}
+</script>
+</body>
+</html>
